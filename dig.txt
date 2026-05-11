@@ -1,0 +1,288 @@
+Lab 6 – Log Analysis
+
+Task 1 – Failed Login Attempts
+grep "Failed password" lab6_auth.log
+
+Task 2 – Remove Duplicate Results
+grep "Failed password" lab6_auth.log | sort | uniq
+
+Task 3 – Count Failed Attempts- many failed login
+grep "Failed password" lab6_auth.log | wc -l
+
+Task 4 – Invalid Users
+grep "invalid user" lab6_auth.log
+
+Task 5 – Root Attacks
+grep "root" lab6_auth.log
+
+Task 6 – Suspicious Alerts - BREAK-IN ATTEMPT and attacker IP addresses
+grep "BREAK-IN" lab6_auth.log
+
+You may use the following command to extract unique IP addresses:
+grep -o "[0-9]\+\.[0-9]\+\.[0-9]\+\.[0-9]\+" lab6_auth.log | sort | uniq
+
+COMAND TO LIST ALL THE USER:
+grep "Failed password" lab6_auth.log | awk '{print $(NF5)}' | sort | uniq
+
+
+Lab 8 – Digital Forensics Case Investigation
+
+Step 1 – Extract the Disk Image
+
+gunzip suspect.gz
+
+Step 2 – Identify Partition
+mmls suspect
+
+Identify the file system offset.
+Step 3 – Analyze partitions
+After running mmls, you will notice that the disk contains multiple partitions. Select the first
+partition and list its contents:
+fls -o <offset1> suspect
+
+Then select the second partition and list its contents:
+fls -o <offset2> suspect
+
+The other partition contains important directories such as:
+• home
+• root
+• etc
+
+Step 4 – Navigate to Root Directory
+fls -o <offset> suspect <root_inode>
+
+Step 5 – Locate .ssh Directory
+fls -o <offset> suspect <ssh_directory_inode>
+
+You should find:
+• id_ed25519 (PRIVATE KEY)
+• id_ed25519.pub (PUBLIC KEY)
+
+Step 6 – Extract SSH Keys
+icat -o <offset> suspect <private_key_inode>
+icat -o <offset> suspect <public_key_inode>
+
+Part 2 – Corrupted File Recovery
+
+Step 1 – Identify the File
+Run:
+file secret
+
+Observe the output. The file may be identified as unknown or generic data.
+Step 2 – Inspect Readable Content
+Run:
+strings secret
+
+Step 3 – Identify File Signature from the web 
+
+Step 4 – Repair the Header
+
+sudo apt update
+sudo apt install hexedit
+
+Open the file using:
+hexedit secret
+
+Modify the first bytes of the file so they match the correct PDF signature.
+Save the file and exit. (Ctrl + X then Y)
+
+Step 5 – Open the File
+Try opening the file normally
+
+
+
+
+Lab 2
+Hidden Data & File Structure Analysis
+
+sudo apt install binwalk hexedit -y
+
+Kali Linux Tools
+
+file
+Purpose: Identify the real file type.
+The file command examines the file header (magic number) to determine the actual file type,
+regardless of its extension.
+Why it is important:
+• File extensions can be misleading.
+• It helps detect disguised or renamed files.
+
+strings
+Purpose: Extract readable text from binary files.
+The strings command searches inside a file and prints human-readable text sequences.
+Why it is important:
+• Hidden messages may appear inside files.
+• File names embedded in archives may be visible.
+• Useful for quick inspection of suspicious files.
+
+binwalk
+Purpose: Detect embedded files inside other files.
+binwalk scans files for known file signatures and identifies embedded content such as ZIP archives,
+executables, or other data.
+Why it is important:
+• Files can contain hidden data appended to them.
+.it helps identify concealed or embedded evidence.
+To extract detected files:
+binwalk -e –run-as=root filename.jpg
+
+xxd
+Purpose: View file contents in hexadecimal format.
+xxd allows you to examine the raw bytes of a file, including the file header (magic number).
+Why it is important:
+• Helps verify file signatures manually.
+• Useful for identifying corruption in file headers.
+• Allows comparison between valid and damaged files.
+Example use:
+xxd filename.jpg | head
+
+unzip
+Purpose: Extract ZIP archive contents.
+If a file is identified as a ZIP archive (even if renamed), unzip can be used to extract its contents.
+Example use:
+unzip filename.jpg
+
+hexedit
+Purpose: Edit files at the hexadecimal level.
+Why it is important:
+• Used to repair damaged file headers.
+• Allows correction of corrupted signatures.
+• Helps understand file structure at a low level.
+Example use:
+hexedit filename.jpg
+
+Scenario
+Three suspicious files were found on a suspect’s desktop:
+• evidence1.jpg
+• photo.jpg
+• file
+Your task is to analyze these files and recover the hidden evidence.
+Task 1 – Hidden Data in Image
+Analyze evidence1.jpg
+• Determine whether the file contains hidden data.
+• Extract any embedded content.
+• Recover the hidden FLAG.
+• Submit the recovered FLAG.
+Suggested Tools:
+• file → Verify the file type.
+• strings → Search for readable text or hidden clues.
+• binwalk → Detect embedded files inside the image.
+• binwalk -e –run-as=root → Extract hidden content.
+• unzip → If a ZIP archive is found, extract its contents.
+
+Task 2 – Misleading File Extension
+Analyze photo.jpg
+• Verify whether the file is truly a JPEG image.
+• Identify its real file type.
+• Submit the recovered FLAG.
+Suggested Tools:
+• file → Identify the real file type (do not trust the extension).
+• xxd → Inspect the file header (magic number).
+• strings → Look for readable embedded information.
+• unzip → Extract contents if the file is actually a ZIP archive.
+
+Task 3 – Corrupted File Repair
+Analyze file
+• Determine why the file does not open properly.
+• Examine the file header.
+• Repair the file if necessary.
+• Submit the recovered FLAG.
+Suggested Tools:
+• file → Check how the system identifies the file.
+• xxd → Examine the header and identify corruption.
+• hexedit → Repair incorrect or damaged header bytes.
+• strings → Search for readable content after repair.
+
+
+
+
+Lab 3-  Evidence Integrity & Metadata Analysis 2 file evidence
+
+ Before Starting Run the following commands:
+
+sudo apt update && apt-get
+sudo apt install exiftool
+
+Task 1 – Evidence Integrity Verification
+Generate SHA256 Hashes
+default:~/Desktop/Lab3/Task1$ sha256sum *.dd
+
+Task 2 – Metadata Investigation
+The provided image must be analyzed to determine its origin.
+default:~/Desktop/Lab3/Task2$ exiftool image.jpg
+
+Extract GPS Coordinates (Decimal Format)
+default:~/Desktop/Lab3/Task2$ exiftool -n image.jpg | grep "GPS"
+
+google map
+
+
+Lab 4- NTFS Disk Image Analysis Using Sleuth Kit
+
+cd Desktop
+bunzip2 dfr-01-ntfs.dd.bz2
+mmls dfr-01-ntfs.dd
+
+fls -o 61 dfr-01-ntfs.dd
+
+r/r → indicates a regular file
+• d/d → indicates a directory
+• * → indicates a deleted file
+• $ → indicates an NTFS system file
+• The first number before the dash represents the inode (index node) number
+
+To explore all directories recursively:
+fls -r -o 61 dfr-01-ntfs.dd
+
+Use the inode number identified in Step 5:
+icat -o 61 dfr-01-ntfs.dd INODE_NUMBER > recovered.txt
+
+cat recovered.txt
+
+Summary of Commands
+
+mmls dfr-01-ntfs.dd
+fls -o OFFSET dfr-01-ntfs.dd
+fls -r -o OFFSET dfr-01-ntfs.dd
+icat -o OFFSET dfr-01-ntfs.dd INODE NUMBER
+
+
+
+Lab 5 – Memory (RAM) Forensics Using Volatility
+Install Volatility 3
+
+sudo apt update
+sudo apt install pipx -y
+pipx install volatility3
+pipx ensurepath
+source ~/.bashrc
+
+Verify the installation:
+vol -h
+
+Step 1 – Extract the Memory Image
+
+cd Desktop
+7z x filename.7z
+
+
+Step 2 – Identify Operating System Information
+vol -f MemoryDump.raw windows.info
+This command extracts information about the operating system stored in the memory dump.
+
+Step 3 – List Running Processes- PID- one system process running
+vol -f MemoryDump.raw windows.pslist
+This command displays the list of processes running at the time the memory image was captured.
+
+Step 4 – Examine Process Relationships- parent of services.exe
+vol -f MemoryDump.raw windows.pstree
+This command displays the process hierarchy and shows how processes are related
+
+Step 5 – Analyze Network Connections- listening on port 19
+vol -f MemoryDump.raw windows.netscan
+This command identifies network connections found in memory
+
+Step 6 – Identify Files Referenced in Memory
+vol -f MemoryDump.raw windows.filescan
+
+
+
